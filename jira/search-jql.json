@@ -1,0 +1,94 @@
+{
+  "_comment": [
+    "The payload a mock Jira must serve from POST /rest/api/3/search/jql (and, for the",
+    "connector's one-per-run fallback, from POST /rest/api/2/search).",
+    "",
+    "Shape taken from JiraDocumentationConnector: the response is {issues, nextPageToken},",
+    "and a 200 without an `issues` array fails the page ('Jira answered the issue search",
+    "without an issue list'). Cursor paging ends where `nextPageToken` is absent; omit it",
+    "for a single page. For the offset endpoint (/rest/api/2/search) serve the same issues",
+    "plus `startAt` and `total` — the connector reads `total` to decide whether the listing",
+    "reached its end, and without it reports the run degraded (nothing is pruned).",
+    "",
+    "Fields listed here are the ones the renderer reads. Every field the connector asks for",
+    "(`RenderedFields` in the connector source) is present so an absent optional field is",
+    "genuinely optional rather than untested; an issue with only `summary` and `updated`",
+    "still becomes a document, with `_No description._` as its body.",
+    "",
+    "What a synced issue becomes (DocumentationSyncService writes Chunk(filePath:",
+    "doc.SyntheticPath)):",
+    "  file_path        = jira/{key}        e.g. jira/DOC-101",
+    "  object_name      = {key} — {summary} e.g. 'DOC-101 — Settlement fees are charged per netted total'",
+    "  category         = Documentation",
+    "  doc_kind         = Project",
+    "  external_source_id = {key}",
+    "  external_source_url = {base_url}/browse/{key}",
+    "  external_item_type = the lowercased issue type ('story', 'requirement', …)",
+    "so `jira/DOC-101` is the path the collection's JIRA-05 looks for.",
+    "",
+    "Serve this from the root of an https host: base_url must be an absolute https URL and",
+    "only its scheme and host are kept (a path is dropped), so /rest/api/3/search/jql is",
+    "appended to the host itself.",
+    "",
+    "DOC-101's summary is the text the collection queries for; keep it unique in the corpus",
+    "so a hit on it is a hit on this issue."
+  ],
+  "issues": [
+    {
+      "key": "DOC-101",
+      "fields": {
+        "summary": "Settlement fees are charged per netted total",
+        "updated": "2026-01-14T09:30:00.000+0000",
+        "created": "2026-01-02T08:00:00.000+0000",
+        "issuetype": { "name": "Story" },
+        "status": { "name": "Done" },
+        "resolution": { "name": "Done" },
+        "priority": { "name": "Medium" },
+        "reporter": { "displayName": "Lasse Numminen" },
+        "assignee": { "displayName": "Settlement Team" },
+        "labels": ["docs", "settlement"],
+        "components": [{ "name": "billing" }],
+        "fixVersions": [{ "name": "1.4" }],
+        "environment": "Staging and production",
+        "description": "A settlement fee is charged once, on the netted total, after rounding. It is never charged per line.",
+        "issuelinks": [],
+        "attachment": [
+          {
+            "id": "10001",
+            "filename": "settlement-fee-worked-example.md",
+            "size": 2048,
+            "content": "https://jira.example.invalid/secure/attachment/10001/settlement-fee-worked-example.md"
+          }
+        ]
+      }
+    },
+    {
+      "key": "DOC-102",
+      "fields": {
+        "summary": "Reservations may exceed stock on hand",
+        "updated": "2026-01-15T11:05:00.000+0000",
+        "created": "2026-01-05T12:00:00.000+0000",
+        "issuetype": { "name": "Requirement" },
+        "status": { "name": "In Progress" },
+        "resolution": null,
+        "priority": { "name": "High" },
+        "reporter": { "displayName": "Lasse Numminen" },
+        "assignee": null,
+        "labels": ["docs", "stock"],
+        "components": [{ "name": "warehouse" }],
+        "fixVersions": [],
+        "description": "Two open orders may reserve the same unit. The shortfall is discovered when the orders are picked, not when they are placed.",
+        "issuelinks": [
+          {
+            "type": { "outward": "relates to", "inward": "is related to" },
+            "outwardIssue": {
+              "key": "DOC-101",
+              "fields": { "summary": "Settlement fees are charged per netted total" }
+            }
+          }
+        ],
+        "attachment": []
+      }
+    }
+  ]
+}
