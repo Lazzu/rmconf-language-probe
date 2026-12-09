@@ -1,0 +1,31 @@
+# The warehouse API, as Kubernetes sees it.
+#
+# The data-path test needs the infrastructure half of the Reality Model: a
+# service node the code can be attributed to, and a database its connection
+# string can resolve to. Without these two objects every data-flow edge has
+# only a code side and the topology stays empty.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: warehouse-api
+  namespace: warehouse
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: warehouse-api
+  template:
+    metadata:
+      labels:
+        app: warehouse-api
+    spec:
+      containers:
+        - name: warehouse-api
+          image: registry.example.invalid/warehouse/api:1.0
+          ports:
+            - containerPort: 8080
+          env:
+            # The connection string the data-flow pass looks for: an env-var
+            # binding whose host resolves to a store declared below.
+            - name: ConnectionStrings__Warehouse
+              value: postgres://warehouse:secret@warehouse-db.warehouse.svc.cluster.local:5432/warehouse
